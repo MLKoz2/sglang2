@@ -683,6 +683,9 @@ class OpenAIServingChat(OpenAIServingBase):
                 hidden_states[index] = content["meta_info"].get("hidden_states", None)
                 routed_experts[index] = content["meta_info"].get("routed_experts", None)
 
+                spec_is_draft = content["meta_info"].get("spec_is_draft", None)
+                sglext = SglExt(spec_is_draft=spec_is_draft) if spec_is_draft is not None else None
+
                 # Handle logprobs
                 choice_logprobs = None
                 if request.logprobs:
@@ -731,6 +734,7 @@ class OpenAIServingChat(OpenAIServingBase):
                         created=int(time.time()),
                         choices=[choice_data],
                         model=request.model,
+                        sglext=sglext,
                     )
                     yield f"data: {chunk.model_dump_json()}\n\n"
                     stream_started = True
@@ -755,6 +759,7 @@ class OpenAIServingChat(OpenAIServingBase):
                             created=int(time.time()),
                             choices=[choice_data],
                             model=request.model,
+                            sglext=sglext,
                         )
 
                         # Add usage stats if continuous_usage_stats is enabled
@@ -809,6 +814,7 @@ class OpenAIServingChat(OpenAIServingBase):
                             created=int(time.time()),
                             choices=[choice_data],
                             model=request.model,
+                            sglext=sglext,
                         )
 
                         # Add usage stats if continuous_usage_stats is enabled
@@ -959,11 +965,13 @@ class OpenAIServingChat(OpenAIServingBase):
         cached_tokens_details = process_cached_tokens_details_from_ret(
             first_ret, request
         )
+        spec_is_draft = first_ret.get("meta_info", {}).get("spec_is_draft", None)
         response_sglext = None
-        if routed_experts or cached_tokens_details:
+        if routed_experts or cached_tokens_details or spec_is_draft is not None:
             response_sglext = SglExt(
                 routed_experts=routed_experts,
                 cached_tokens_details=cached_tokens_details,
+                spec_is_draft=spec_is_draft,
             )
 
         for idx, ret_item in enumerate(ret):

@@ -340,6 +340,7 @@ class SglExt(BaseModel):
 
     routed_experts: Optional[str] = None
     cached_tokens_details: Optional[CachedTokensDetails] = None
+    spec_is_draft: Optional[List[bool]] = None
 
     @model_serializer(mode="wrap")
     def _serialize(self, handler):
